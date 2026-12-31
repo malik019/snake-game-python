@@ -29,6 +29,9 @@ from game_logic import SnakeGame
 
 def cell_to_turtle(gx, gy):
     """Convert grid cell coordinates to turtle coordinates (cell center)."""
+    # The arena spans from (-ARENA_WIDTH/2, ARENA_HEIGHT/2) to (ARENA_WIDTH/2, -ARENA_HEIGHT/2)
+    # Origin (0, 0) in grid is top-left of the arena.
+    # To map (0, 0) to top-left of the arena border:
     px = -ARENA_WIDTH / 2 + gx * CELL_SIZE + CELL_SIZE / 2
     py = ARENA_HEIGHT / 2 - gy * CELL_SIZE - CELL_SIZE / 2
     return px, py
@@ -171,24 +174,25 @@ class SnakeTurtleGame:
             align="left",
             font=("Courier", 12, "bold"),
         )
-        # High Score: Center
-        self._draw_text(
-            0,
-            hud_y,
-            f"High Score: {self.high_score}",
-            COLOR_ACCENT,
-            align="center",
-            font=("Courier", 12, "bold"),
-        )
-        # Controls: Right (aligned to end of arena)
+        # High Score: Right (aligned to end of arena)
         self._draw_text(
             ARENA_WIDTH / 2,
             hud_y,
+            f"High Score: {self.high_score}",
+            COLOR_ACCENT,
+            align="right",
+            font=("Courier", 12, "bold"),
+        )
+        # Controls: Below the grid
+        self._draw_text(
+            0,
+            -ARENA_HEIGHT / 2 - 20,
             "Arrows/WASD · P Pause · R Restart",
             COLOR_HUD,
-            align="right",
+            align="center",
             font=("Courier", 10, "normal"),
         )
+
 
     def _draw_game(self):
         """Draw the snake and food."""
