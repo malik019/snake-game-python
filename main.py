@@ -13,31 +13,61 @@ from game_logic import SnakeGame
 
 def draw(stdscr, game):
     """Render the current game state to the terminal."""
+    max_y, max_x = stdscr.getmaxyx()
+
+    # Bail out early on terminals too small to fit the play area, score,
+    # and hint lines instead of crashing with curses.ERR.
+    if max_y < HEIGHT + 3 or max_x < WIDTH + 3:
+        stdscr.erase()
+        try:
+            stdscr.addstr(0, 0, "Terminal too small")
+        except curses.error:
+            pass
+        stdscr.refresh()
+        return
+
     stdscr.erase()
     state = game.get_state()
     snake = state["snake"]
     food = state["food"]
     score = state["score"]
 
+    def safe_addstr(y, x, text):
+        """Add text, skipping out-of-bounds writes and the bottom-right
+        corner cell, both of which curses rejects with ERR."""
+        if y < 0 or y >= max_y or x < 0 or x >= max_x:
+            return
+        # Curses cannot write to the last cell of the screen: doing so
+        # would scroll the terminal and raises ERR.
+        room = max_x - x
+        if y == max_y - 1:
+            room -= 1
+        if room <= 0:
+            return
+        try:
+            stdscr.addstr(y, x, text[:room])
+        except curses.error:
+            return
+
     # Border around the play area.
-    stdscr.addstr(0, 0, "+" + "-" * WIDTH + "+")
+    safe_addstr(0, 0, "+" + "-" * WIDTH + "+")
     for y in range(HEIGHT):
-        stdscr.addstr(y + 1, 0, "|")
-        stdscr.addstr(y + 1, WIDTH + 1, "|")
-    stdscr.addstr(HEIGHT + 1, 0, "+" + "-" * WIDTH + "+")
+        safe_addstr(y + 1, 0, "|")
+        safe_addstr(y + 1, WIDTH + 1, "|")
+    safe_addstr(HEIGHT + 1, 0, "+" + "-" * WIDTH + "+")
 
     # Food.
     fx, fy = food
-    stdscr.addstr(fy + 1, fx + 1, "*")
+    safe_addstr(fy + 1, fx + 1, "*")
 
     # Snake (head marked differently).
     for index, (x, y) in enumerate(snake):
         char = "@" if index == 0 else "o"
-        stdscr.addstr(y + 1, x + 1, char)
+        safe_addstr(y + 1, x + 1, char)
 
     # Score / hints.
-    stdscr.addstr(HEIGHT + 2, 0, f"Score: {score}")
-    stdscr.addstr(
+    safe_addstr(HEIGHT + 2, 0, f"Score: {score}")
+    safe_addstr(
         HEIGHT + 3, 0, "Arrows to move | Q to quit"
     )
     stdscr.refresh()
