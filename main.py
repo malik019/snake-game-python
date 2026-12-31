@@ -1,116 +1,239 @@
-"""Terminal Snake game entry point.
+"""Turtle-based Snake game entry point.
 
-Thin curses rendering layer over the game logic in game_logic.py. Uses
-only curses, random (via game_logic), and time from the standard library.
+Thin turtle rendering layer over the game logic in game_logic.py. Uses
+only turtle from the standard library.
 """
 
-import curses
-import time
+import turtle
 
-from config import HEIGHT, WIDTH
+from config import (
+    ARENA_HEIGHT,
+    ARENA_WIDTH,
+    CELL_SIZE,
+    HEIGHT,
+    COLOR_ACCENT,
+    COLOR_BG,
+    COLOR_BORDER,
+    COLOR_FOOD,
+    COLOR_HUD,
+    COLOR_SNAKE_BODY,
+    COLOR_SNAKE_HEAD,
+    HUD_HEIGHT,
+    SPEED,
+    WIDTH,
+    WINDOW_HEIGHT,
+    WINDOW_WIDTH,
+)
 from game_logic import SnakeGame
 
 
-def draw(stdscr, game):
-    """Render the current game state to the terminal."""
-    max_y, max_x = stdscr.getmaxyx()
-
-    # Bail out early on terminals too small to fit the play area, score,
-    # and hint lines instead of crashing with curses.ERR.
-    if max_y < HEIGHT + 3 or max_x < WIDTH + 3:
-        stdscr.erase()
-        try:
-            stdscr.addstr(0, 0, "Terminal too small")
-        except curses.error:
-            pass
-        stdscr.refresh()
-        return
-
-    stdscr.erase()
-    state = game.get_state()
-    snake = state["snake"]
-    food = state["food"]
-    score = state["score"]
-
-    def safe_addstr(y, x, text):
-        """Add text, skipping out-of-bounds writes and the bottom-right
-        corner cell, both of which curses rejects with ERR."""
-        if y < 0 or y >= max_y or x < 0 or x >= max_x:
-            return
-        # Curses cannot write to the last cell of the screen: doing so
-        # would scroll the terminal and raises ERR.
-        room = max_x - x
-        if y == max_y - 1:
-            room -= 1
-        if room <= 0:
-            return
-        try:
-            stdscr.addstr(y, x, text[:room])
-        except curses.error:
-            return
-
-    # Border around the play area.
-    safe_addstr(0, 0, "+" + "-" * WIDTH + "+")
-    for y in range(HEIGHT):
-        safe_addstr(y + 1, 0, "|")
-        safe_addstr(y + 1, WIDTH + 1, "|")
-    safe_addstr(HEIGHT + 1, 0, "+" + "-" * WIDTH + "+")
-
-    # Food.
-    fx, fy = food
-    safe_addstr(fy + 1, fx + 1, "*")
-
-    # Snake (head marked differently).
-    for index, (x, y) in enumerate(snake):
-        char = "@" if index == 0 else "o"
-        safe_addstr(y + 1, x + 1, char)
-
-    # Score / hints.
-    safe_addstr(HEIGHT + 2, 0, f"Score: {score}")
-    safe_addstr(
-        HEIGHT + 3, 0, "Arrows to move | Q to quit"
-    )
-    stdscr.refresh()
+def cell_to_turtle(gx, gy):
+    """Convert grid cell coordinates to turtle coordinates (cell center)."""
+    px = -ARENA_WIDTH / 2 + gx * CELL_SIZE + CELL_SIZE / 2
+    py = ARENA_HEIGHT / 2 - gy * CELL_SIZE - CELL_SIZE / 2
+    return px, py
 
 
-def run(stdscr):
-    """Run the main game loop inside curses."""
-    curses.curs_set(0)
-    stdscr.nodelay(1)
+class SnakeTurtleGame:
+    """Turtle rendering and main loop for the Snake game."""
 
-    game = SnakeGame()
-    last_update = time.monotonic()
+    def __init__(self):
+        self.screen = turtle.Screen()
+        self.screen.setup(WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.screen.bgcolor(COLOR_BG)
+        self.screen.title("Snake — Turtle Edition")
+        self.screen.tracer(0)
 
-    while not game.game_over:
-        now = time.monotonic()
-        if now - last_update >= game.speed:
-            game.update()
-            last_update = now
+        self.pen = turtle.Turtle()
+        self.pen.hideturtle()
+        self.pen.speed(0)
+        self.pen.penup()
 
-        # Non-blocking input.
-        key = stdscr.getch()
-        if key == curses.KEY_UP:
-            game.change_direction("UP")
-        elif key == curses.KEY_DOWN:
-            game.change_direction("DOWN")
-        elif key == curses.KEY_LEFT:
-            game.change_direction("LEFT")
-        elif key == curses.KEY_RIGHT:
-            game.change_direction("RIGHT")
-        elif key in (ord("q"), ord("Q"), 27):  # Q or ESC
-            return
+        self.game = SnakeGame()
+        self.high_score = 0
+        self.paused = False
 
-        draw(stdscr, game)
+        self._setup_controls()
+        self._tick()
 
-    # Game over screen.
-    draw(stdscr, game)
-    stdscr.nodelay(0)
-    stdscr.addstr(HEIGHT // 2, WIDTH // 2 - 5, "GAME OVER")
-    stdscr.addstr(HEIGHT // 2 + 1, WIDTH // 2 - 7, f"Final score: {game.score}")
-    stdscr.addstr(HEIGHT // 2 + 2, WIDTH // 2 - 6, "Press any key to exit")
-    stdscr.refresh()
-    stdscr.getch()
+        self.screen.mainloop()
+
+    # ------------------------------------------------------------------ #
+    # Input handling
+    # ------------------------------------------------------------------ #
+    def _setup_controls(self):
+        """Bind keyboard and mouse events."""
+        directions = {
+            "Up": "UP",
+            "Down": "DOWN",
+            "Left": "LEFT",
+            "Right": "RIGHT",
+            "w": "UP",
+            "s": "DOWN",
+            "a": "LEFT",
+            "d": "RIGHT",
+        }
+        for key, direction in directions.items():
+            self.screen.onkey(
+                lambda d=direction: self.game.change_direction(d), key
+            )
+        self.screen.onkey(self._toggle_pause, "p")
+        self.screen.onkey(self._restart, "r")
+        self.screen.onclick(self._on_click)
+        self.screen.listen()
+
+    def _toggle_pause(self):
+        if not self.game.game_over:
+            self.paused = not self.paused
+
+    def _restart(self):
+        self.game.reset()
+        self.paused = False
+        self._redraw()
+
+    def _on_click(self, x, y):
+        if self.game.game_over:
+            self._restart()
+
+    # ------------------------------------------------------------------ #
+    # Drawing helpers
+    # ------------------------------------------------------------------ #
+    def _draw_square(self, x, y, size, color):
+        """Draw a filled square centered at turtle coords (x, y)."""
+        self.pen.goto(x - size / 2, y - size / 2)
+        self.pen.pendown()
+        self.pen.fillcolor(color)
+        self.pen.begin_fill()
+        for _ in range(4):
+            self.pen.forward(size)
+            self.pen.right(90)
+        self.pen.end_fill()
+        self.pen.penup()
+
+    def _draw_cell(self, gx, gy, color):
+        """Draw a filled square at grid cell (gx, gy)."""
+        px, py = cell_to_turtle(gx, gy)
+        self._draw_square(px, py, CELL_SIZE, color)
+
+    def _draw_text(self, x, y, text, color, font=("Courier", 14, "bold"), align="center"):
+        self.pen.goto(x, y)
+        self.pen.color(color)
+        self.pen.write(text, align=align, font=font)
+
+    def _draw_border_and_grid(self):
+        """Draw the arena border and subtle grid lines."""
+        # Outer border
+        self.pen.penup()
+        self.pen.goto(-ARENA_WIDTH / 2, ARENA_HEIGHT / 2)
+        self.pen.pendown()
+        self.pen.pencolor(COLOR_BORDER)
+        self.pen.pensize(2)
+        self.pen.forward(ARENA_WIDTH)
+        self.pen.right(90)
+        self.pen.forward(ARENA_HEIGHT)
+        self.pen.right(90)
+        self.pen.forward(ARENA_WIDTH)
+        self.pen.right(90)
+        self.pen.forward(ARENA_HEIGHT)
+        self.pen.penup()
+
+        # Subtle vertical grid lines
+        self.pen.pencolor(COLOR_BORDER)
+        self.pen.pensize(1)
+        for i in range(1, WIDTH):
+            x = -ARENA_WIDTH / 2 + i * CELL_SIZE
+            self.pen.goto(x, ARENA_HEIGHT / 2)
+            self.pen.pendown()
+            self.pen.goto(x, -ARENA_HEIGHT / 2)
+            self.pen.penup()
+
+        # Subtle horizontal grid lines
+        for j in range(1, HEIGHT):
+            y = ARENA_HEIGHT / 2 - j * CELL_SIZE
+            self.pen.goto(-ARENA_WIDTH / 2, y)
+            self.pen.pendown()
+            self.pen.goto(ARENA_WIDTH / 2, y)
+            self.pen.penup()
+
+    def _draw_hud(self):
+        """Draw the top HUD bar: score, high score, controls."""
+        hud_y = ARENA_HEIGHT / 2 + HUD_HEIGHT / 2 - 20
+
+        self._draw_text(
+            -ARENA_WIDTH / 2 + 20,
+            hud_y,
+            f"Score: {self.game.score}",
+            COLOR_HUD,
+            align="left",
+        )
+        self._draw_text(
+            0,
+            hud_y,
+            f"High Score: {self.high_score}",
+            COLOR_ACCENT,
+        )
+        self._draw_text(
+            ARENA_WIDTH / 2 - 20,
+            hud_y,
+            "Arrows/WASD · P Pause · R Restart",
+            COLOR_HUD,
+            align="right",
+        )
+
+    def _draw_game(self):
+        """Draw the snake and food."""
+        state = self.game.get_state()
+        snake = state["snake"]
+        food = state["food"]
+
+        # Food
+        if food:
+            fx, fy = food
+            self._draw_cell(fx, fy, COLOR_FOOD)
+
+        # Snake body
+        for index, (x, y) in enumerate(snake):
+            color = COLOR_SNAKE_HEAD if index == 0 else COLOR_SNAKE_BODY
+            self._draw_cell(x, y, color)
+
+    def _draw_game_over(self):
+        """Draw the Game Over overlay."""
+        self._draw_text(0, 30, "GAME OVER", COLOR_ACCENT, font=("Courier", 24, "bold"))
+        self._draw_text(
+            0, -10, f"Final Score: {self.game.score}", COLOR_HUD, font=("Courier", 16, "bold")
+        )
+        self._draw_text(
+            0, -45, "Press R or click to restart", COLOR_ACCENT, font=("Courier", 12, "normal")
+        )
+
+    def _draw_pause(self):
+        """Draw the pause overlay."""
+        self._draw_text(0, 0, "PAUSED", COLOR_ACCENT, font=("Courier", 20, "bold"))
+
+    # ------------------------------------------------------------------ #
+    # Main loop
+    # ------------------------------------------------------------------ #
+    def _redraw(self):
+        """Clear and redraw the entire frame."""
+        self.pen.clear()
+        self._draw_border_and_grid()
+        self._draw_hud()
+        self._draw_game()
+        if self.game.game_over:
+            self._draw_game_over()
+        elif self.paused:
+            self._draw_pause()
+        self.screen.update()
+
+    def _tick(self):
+        """Fixed-timestep game tick driven by turtle.ontimer."""
+        if not self.paused and not self.game.game_over:
+            self.game.update()
+            if self.game.game_over:
+                self.high_score = max(self.high_score, self.game.score)
+        self._redraw()
+        self.screen.ontimer(self._tick, SPEED)
 
 
 if __name__ == "__main__":
-    curses.wrapper(run)
+    SnakeTurtleGame()
