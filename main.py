@@ -121,25 +121,28 @@ class SnakeTurtleGame:
         self.pen.write(text, align=align, font=font)
 
     def _draw_border_and_grid(self):
-        """Draw the arena border and subtle grid lines."""
+        """Draw the centered arena border and grid."""
+        # The arena is centered at (0, 0).
+        # Top-left corner of the arena is (-ARENA_WIDTH/2, ARENA_HEIGHT/2)
+        
         # Outer border
         self.pen.penup()
         self.pen.goto(-ARENA_WIDTH / 2, ARENA_HEIGHT / 2)
         self.pen.pendown()
         self.pen.pencolor(COLOR_BORDER)
         self.pen.pensize(2)
-        self.pen.forward(ARENA_WIDTH)
-        self.pen.right(90)
-        self.pen.forward(ARENA_HEIGHT)
-        self.pen.right(90)
-        self.pen.forward(ARENA_WIDTH)
-        self.pen.right(90)
-        self.pen.forward(ARENA_HEIGHT)
+        for _ in range(4):
+            self.pen.forward(ARENA_WIDTH)
+            self.pen.right(90)
+            self.pen.forward(ARENA_HEIGHT)
+            self.pen.right(90)
         self.pen.penup()
 
-        # Subtle vertical grid lines
+        # Subtle grid lines
         self.pen.pencolor(COLOR_BORDER)
         self.pen.pensize(1)
+        
+        # Vertical
         for i in range(1, WIDTH):
             x = -ARENA_WIDTH / 2 + i * CELL_SIZE
             self.pen.goto(x, ARENA_HEIGHT / 2)
@@ -147,7 +150,7 @@ class SnakeTurtleGame:
             self.pen.goto(x, -ARENA_HEIGHT / 2)
             self.pen.penup()
 
-        # Subtle horizontal grid lines
+        # Horizontal
         for j in range(1, HEIGHT):
             y = ARENA_HEIGHT / 2 - j * CELL_SIZE
             self.pen.goto(-ARENA_WIDTH / 2, y)
@@ -157,27 +160,34 @@ class SnakeTurtleGame:
 
     def _draw_hud(self):
         """Draw the top HUD bar: score, high score, controls."""
-        hud_y = ARENA_HEIGHT / 2 + HUD_HEIGHT / 2 - 20
+        hud_y = ARENA_HEIGHT / 2 + (HUD_HEIGHT / 2) - 10 # Slightly adjusted for balance
 
+        # Score: Left (aligned to start of arena)
         self._draw_text(
-            -ARENA_WIDTH / 2 + 20,
+            -ARENA_WIDTH / 2,
             hud_y,
             f"Score: {self.game.score}",
             COLOR_HUD,
             align="left",
+            font=("Courier", 12, "bold"),
         )
+        # High Score: Center
         self._draw_text(
             0,
             hud_y,
             f"High Score: {self.high_score}",
             COLOR_ACCENT,
+            align="center",
+            font=("Courier", 12, "bold"),
         )
+        # Controls: Right (aligned to end of arena)
         self._draw_text(
-            ARENA_WIDTH / 2 - 20,
+            ARENA_WIDTH / 2,
             hud_y,
             "Arrows/WASD · P Pause · R Restart",
             COLOR_HUD,
             align="right",
+            font=("Courier", 10, "normal"),
         )
 
     def _draw_game(self):

@@ -37,6 +37,8 @@ class SnakeGame:
 
     def reset(self):
         """Start a new game centered in the play area."""
+        # Use a safe spawn area if possible, though currently grid is small.
+        # Ensure we don't start against a wall if dimensions are tiny.
         start_x = self.width // 2
         start_y = self.height // 2
         self.snake = [

@@ -6,6 +6,9 @@ HEIGHT = 20
 
 # Grid cell size in pixels
 CELL_SIZE = 24
+# Spawn padding to prevent instant death
+SPAWN_PADDING = 3
+
 
 # Game speed in milliseconds (for turtle ontimer fixed timestep)
 SPEED = 150
