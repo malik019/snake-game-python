@@ -1,0 +1,4 @@
+WIDTH = 20
+HEIGHT = 20
+SPEED = 0.15
+
