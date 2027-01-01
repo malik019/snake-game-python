@@ -86,6 +86,7 @@ class SnakeGame:
             or new_head[1] < 0
             or new_head[1] >= self.height
         ):
+
             self.game_over = True
             return False
 
