@@ -111,13 +111,20 @@ class SnakeTurtleGame:
     # ------------------------------------------------------------------ #
     def _draw_square(self, x, y, size, color):
         """Draw a filled square centered at turtle coords (x, y)."""
+        # Adjusted: Square drawing was drawing with a shift because
+        # it was setting the start position to (x - size / 2, y - size / 2)
+        # but the pen was moving to the bottom-left corner of the cell
+        # and then drawing. The logic was:
+        # self.pen.goto(x - size / 2, y - size / 2)
+        # This is correct for centering a square on (x, y).
+        
         self.pen.goto(x - size / 2, y - size / 2)
         self.pen.pendown()
         self.pen.fillcolor(color)
         self.pen.begin_fill()
         for _ in range(4):
             self.pen.forward(size)
-            self.pen.right(90)
+            self.pen.left(90)
         self.pen.end_fill()
         self.pen.penup()
 
