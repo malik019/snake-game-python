@@ -27,14 +27,21 @@ from config import (
 from game_logic import SnakeGame
 
 
+# Arena boundary constants
+LEFT_X = -ARENA_WIDTH / 2
+RIGHT_X = ARENA_WIDTH / 2
+TOP_Y = ARENA_HEIGHT / 2
+BOTTOM_Y = -ARENA_HEIGHT / 2
+
+# Sanity Check
+print(f"Arena: X[{LEFT_X}, {RIGHT_X}], Y[{BOTTOM_Y}, {TOP_Y}]")
+print(f"Row 0 Center: {TOP_Y - 0.5 * CELL_SIZE}, Row {HEIGHT-1} Center: {TOP_Y - (HEIGHT - 0.5) * CELL_SIZE}")
+
 def cell_to_turtle(gx, gy):
     """Convert grid cell coordinates to turtle coordinates (cell center)."""
-    # The arena spans from (-ARENA_WIDTH/2, ARENA_HEIGHT/2) to (ARENA_WIDTH/2, -ARENA_HEIGHT/2)
     # Origin (0, 0) in grid is top-left of the arena.
-    # To map (0, 0) to top-left of the arena border:
-    px = -ARENA_WIDTH / 2 + gx * CELL_SIZE + CELL_SIZE / 2
-    # Shifted UP by one cell (CELL_SIZE)
-    py = ARENA_HEIGHT / 2 - gy * CELL_SIZE - CELL_SIZE / 2 - CELL_SIZE
+    px = LEFT_X + (gx + 0.5) * CELL_SIZE
+    py = TOP_Y - (gy + 0.5) * CELL_SIZE
     return px, py
 
 
@@ -126,12 +133,10 @@ class SnakeTurtleGame:
 
     def _draw_border_and_grid(self):
         """Draw the centered arena border and grid."""
-        # The arena is centered at (0, 0).
-        # Top-left corner of the arena is (-ARENA_WIDTH/2, ARENA_HEIGHT/2)
         
         # Outer border
         self.pen.penup()
-        self.pen.goto(-ARENA_WIDTH / 2, ARENA_HEIGHT / 2)
+        self.pen.goto(LEFT_X, TOP_Y)
         self.pen.pendown()
         self.pen.pencolor(COLOR_BORDER)
         self.pen.pensize(2)
@@ -148,27 +153,27 @@ class SnakeTurtleGame:
         
         # Vertical
         for i in range(1, WIDTH):
-            x = -ARENA_WIDTH / 2 + i * CELL_SIZE
-            self.pen.goto(x, ARENA_HEIGHT / 2)
+            x = LEFT_X + i * CELL_SIZE
+            self.pen.goto(x, TOP_Y)
             self.pen.pendown()
-            self.pen.goto(x, -ARENA_HEIGHT / 2)
+            self.pen.goto(x, BOTTOM_Y)
             self.pen.penup()
 
         # Horizontal
         for j in range(1, HEIGHT):
-            y = ARENA_HEIGHT / 2 - j * CELL_SIZE
-            self.pen.goto(-ARENA_WIDTH / 2, y)
+            y = TOP_Y - j * CELL_SIZE
+            self.pen.goto(LEFT_X, y)
             self.pen.pendown()
-            self.pen.goto(ARENA_WIDTH / 2, y)
+            self.pen.goto(RIGHT_X, y)
             self.pen.penup()
 
     def _draw_hud(self):
         """Draw the top HUD bar: score, high score, controls."""
-        hud_y = ARENA_HEIGHT / 2 + (HUD_HEIGHT / 2) - 10 # Slightly adjusted for balance
+        hud_y = TOP_Y + (HUD_HEIGHT / 2) - 10
 
         # Score: Left (aligned to start of arena)
         self._draw_text(
-            -ARENA_WIDTH / 2,
+            LEFT_X,
             hud_y,
             f"Score: {self.game.score}",
             COLOR_HUD,
@@ -177,7 +182,7 @@ class SnakeTurtleGame:
         )
         # High Score: Right (aligned to end of arena)
         self._draw_text(
-            ARENA_WIDTH / 2,
+            RIGHT_X,
             hud_y,
             f"High Score: {self.high_score}",
             COLOR_ACCENT,
@@ -187,7 +192,7 @@ class SnakeTurtleGame:
         # Controls: Below the grid
         self._draw_text(
             0,
-            -ARENA_HEIGHT / 2 - 20,
+            BOTTOM_Y - 20,
             "Arrows/WASD · P Pause · R Restart",
             COLOR_HUD,
             align="center",
