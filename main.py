@@ -33,7 +33,8 @@ def cell_to_turtle(gx, gy):
     # Origin (0, 0) in grid is top-left of the arena.
     # To map (0, 0) to top-left of the arena border:
     px = -ARENA_WIDTH / 2 + gx * CELL_SIZE + CELL_SIZE / 2
-    py = ARENA_HEIGHT / 2 - gy * CELL_SIZE - CELL_SIZE / 2
+    # Shifted UP by one cell (CELL_SIZE)
+    py = ARENA_HEIGHT / 2 - gy * CELL_SIZE - CELL_SIZE / 2 - CELL_SIZE
     return px, py
 
 
